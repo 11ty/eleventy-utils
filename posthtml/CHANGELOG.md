@@ -1,7 +1,8 @@
 # Changelog
 
-## v1.0.1
+## v1.1.0
 
+- Adds `tree.matchSelector(selector, callback)` to match nodes with a CSS selector.
 - Faster `parse()`, `render()` and `match()`: about 25% less time for a full `process()` and render on a 1,799-page site.
 - Fixes attributes named like `Object.prototype` members (e.g. `constructor`) losing their values with `recognizeNoValueAttribute: true`.
 

@@ -1,3 +1,5 @@
+import { compileSelector } from "./selector.js";
+
 export function walk(tree, cb) {
 	return traverse(tree, cb);
 }
@@ -11,6 +13,11 @@ export function match(tree, expression, cb) {
 		}
 		return node;
 	});
+}
+
+export function matchSelector(tree, selector, cb) {
+	let predicate = compileSelector(selector);
+	return traverse(tree, (node) => (predicate(node) ? cb(node) : node));
 }
 
 function traverse(tree, cb) {

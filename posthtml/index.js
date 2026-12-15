@@ -1,6 +1,6 @@
 import { parse } from "./src/parser.js";
 import { render, QUOTE_STYLE } from "./src/render.js";
-import { walk, match } from "./src/api.js";
+import { walk, match, matchSelector } from "./src/api.js";
 
 export { parse, render, walk, match, QUOTE_STYLE };
 
@@ -11,6 +11,9 @@ const TREE_METHODS = {
 	},
 	match(expression, cb) {
 		return match(this, expression, cb);
+	},
+	matchSelector(selector, cb) {
+		return matchSelector(this, selector, cb);
 	},
 };
 

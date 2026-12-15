@@ -45,6 +45,7 @@ export type NodeCallback = (node: Node) => Node;
 export interface Tree<TMessage = unknown> extends Array<Node> {
 	walk(cb: NodeCallback): this;
 	match(expression: Matcher, cb: NodeCallback): this;
+	matchSelector(selector: string, cb: NodeCallback): this;
 	parser: typeof parse;
 	render: typeof render;
 	options: ProcessOptions;

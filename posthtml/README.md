@@ -12,7 +12,8 @@ let { html, tree, messages } = await posthtml()
 	.process(input, { recognizeNoValueAttribute: true, closingSingleTag: "closeAs" });
 ```
 
-- Plugins receive a tree with `walk`, `match`, `parser`, `render`, `options`, `messages` and `source`, and may return a new tree, nothing, or a Promise of either.
+- Plugins receive a tree with `walk`, `match`, `matchSelector`, `parser`, `render`, `options`, `messages` and `source`, and may return a new tree, nothing, or a Promise of either.
+- `tree.matchSelector("style,link[rel='stylesheet']", callback)` matches comma-separated tag, `#id`, `.class` and `[attr]` selectors (with `= ~= |= ^= $= *= !=`) and throws on other syntax.
 - `process()` always returns a Promise. Pass `skipParse: true` to process an existing tree.
 - Options go to the parser, plugins (`tree.options`) and renderer, as in posthtml.
 - `parse(html, options)` and `render(tree, options)` are exported for use without a processor.
