@@ -45,6 +45,8 @@ function quote(name, value, style) {
 	return ` ${name}="${value}"`;
 }
 
+const ENDINGS = { tag: null, slash: " />", default: ">" };
+
 export function render(tree, options = {}) {
 	let {
 		singleTags = [],
@@ -65,17 +67,32 @@ export function render(tree, options = {}) {
 		}
 	}
 
-	let isVoid = (tag) => voidNames.has(tag.toLowerCase()) || voidPatterns.some((pattern) => pattern.test(tag));
+	// Global or sticky patterns keep state between `test` calls, so their results are not cached.
+	let voidCache = voidPatterns.some((pattern) => pattern.global || pattern.sticky) ? undefined : new Map();
+	let isVoid = (tag) => {
+		let result = voidCache?.get(tag);
+		if (result === undefined) {
+			result = voidNames.has(tag.toLowerCase()) || voidPatterns.some((pattern) => pattern.test(tag));
+			voidCache?.set(tag, result);
+		}
+		return result;
+	};
+
+	let useCloseAs = closingSingleTag === "closeAs";
+	let voidEnding = closingSingleTag === "tag" || closingSingleTag === "slash" ? closingSingleTag : "default";
+	let fastQuotes = quoteAllAttributes && quoteStyle === QUOTE_STYLE.DOUBLE && !singleQuoteJsonAttributes;
 
 	function renderAttrs(attrs) {
 		let out = "";
-		for (let [name, value] of Object.entries(attrs)) {
+		for (let name in attrs) {
+			if (!Object.hasOwn(attrs, name)) continue;
+			let value = attrs[name];
 			if (value === true) {
-				out += ` ${name}`;
-			} else if (typeof value === "number") {
-				out += quote(name, value, quoteStyle);
+				out += " " + name;
 			} else if (typeof value === "string") {
-				if (singleQuoteJsonAttributes && looksLikeJson(value)) {
+				if (fastQuotes) {
+					out += " " + name + '="' + (replaceQuote && value.includes('"') ? value.replaceAll('"', "&quot;") : value) + '"';
+				} else if (singleQuoteJsonAttributes && looksLikeJson(value)) {
 					out += ` ${name}='${value}'`;
 				} else if (quoteAllAttributes || UNQUOTABLE.test(value)) {
 					out += quote(name, replaceQuote ? value.replaceAll('"', "&quot;") : value, quoteStyle);
@@ -84,44 +101,61 @@ export function render(tree, options = {}) {
 				} else {
 					out += ` ${name}=${value}`;
 				}
+			} else if (typeof value === "number") {
+				out += quote(name, value, quoteStyle);
 			}
 		}
 		return out;
 	}
 
+	let out = "";
+
 	function renderNode(node) {
+		if (typeof node === "string") {
+			out += node;
+			return;
+		}
 		if (node === false || node == null || Number.isNaN(node)) {
-			return "";
+			return;
 		}
 		if (Array.isArray(node)) {
-			return node.map(renderNode).join("");
+			for (let i = 0; i < node.length; i++) {
+				renderNode(node[i]);
+			}
+			return;
 		}
-		if (typeof node === "string" || typeof node === "number") {
-			return String(node);
+		if (typeof node === "number") {
+			out += String(node);
+			return;
 		}
 		if (typeof node !== "object") {
-			return "";
+			return;
 		}
 
-		let content = renderNode(node.content || []);
 		if (node.tag === false) {
-			return content;
+			renderNode(node.content || []);
+			return;
 		}
 
 		let tag = typeof node.tag === "string" ? node.tag : "div";
-		let open = `<${tag}${node.attrs ? renderAttrs(node.attrs) : ""}`;
-		let endings = { tag: `></${tag}>`, slash: " />", default: ">" };
-		let closeAs = closingSingleTag === "closeAs" && Object.hasOwn(endings, node.closeAs) ? node.closeAs : undefined;
+		out += "<" + tag;
+		if (node.attrs) {
+			out += renderAttrs(node.attrs);
+		}
 
-		if (isVoid(tag)) {
-			let ending = closeAs ?? (closingSingleTag === "tag" || closingSingleTag === "slash" ? closingSingleTag : "default");
-			return open + endings[ending] + content;
+		let isVoidTag = isVoid(tag);
+		let closeAs = useCloseAs && Object.hasOwn(ENDINGS, node.closeAs) ? node.closeAs : undefined;
+		let ending = closeAs ?? (isVoidTag ? voidEnding : undefined);
+		if (ending === undefined) {
+			out += ">";
+			renderNode(node.content || []);
+			out += "</" + tag + ">";
+		} else {
+			out += ending === "tag" ? "></" + tag + ">" : ENDINGS[ending];
+			renderNode(node.content || []);
 		}
-		if (closeAs) {
-			return open + endings[closeAs] + content;
-		}
-		return `${open}>${content}</${tag}>`;
 	}
 
-	return renderNode(tree);
+	renderNode(tree);
+	return out;
 }

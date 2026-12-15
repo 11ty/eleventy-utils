@@ -18,16 +18,21 @@ function isDirective(directive, name) {
 export function parse(html, options = {}) {
 	let stack = [];
 	let results = [];
-	let noValueAttributes = {};
+	let parent;
+	let recognizeNoValue = Boolean(options.recognizeNoValueAttribute);
+	let lowerCaseTags = options.lowerCaseTags;
+	// Created only when a tag has a no-value attribute.
+	let noValueAttributes;
 	let directives = DEFAULT_DIRECTIVES.concat(options.directives ?? []);
 	let htmlParser;
 
 	let append = (child) => {
-		let parent = stack.at(-1);
 		if (parent === undefined) {
 			results.push(child);
+		} else if (parent.content === undefined) {
+			parent.content = [child];
 		} else {
-			(parent.content ??= []).push(child);
+			parent.content.push(child);
 		}
 	};
 
@@ -64,50 +69,62 @@ export function parse(html, options = {}) {
 	function onattribute(name, value, quote) {
 		// `quote` is `undefined` only when the attribute has no value.
 		if (quote === undefined) {
-			noValueAttributes[name] = true;
+			(noValueAttributes ??= {})[name] = true;
 		}
 	}
 
 	function onopentag(tag, attrs) {
-		let node = { tag: options.lowerCaseTags ? tag.toLowerCase() : tag };
+		let node = { tag: lowerCaseTags ? tag.toLowerCase() : tag };
 
-		let keys = Object.keys(attrs);
-		if (keys.length > 0) {
-			node.attrs = {};
-			for (let key of keys) {
-				node.attrs[key] =
-					options.recognizeNoValueAttribute && noValueAttributes[key] ? true : String(attrs[key]).replaceAll("&quot;", '"');
+		// htmlparser2 hands over a fresh object per tag, so it is adopted rather than copied.
+		let hasAttrs = false;
+		for (let key in attrs) {
+			hasAttrs = true;
+			let value = attrs[key];
+			if (noValueAttributes !== undefined && noValueAttributes[key]) {
+				attrs[key] = true;
+			} else if (value.includes("&quot;")) {
+				attrs[key] = value.replaceAll("&quot;", '"');
 			}
+		}
+		if (hasAttrs) {
+			node.attrs = attrs;
 		}
 
 		// `onopentag` fires after all of this tag’s attributes.
-		noValueAttributes = {};
+		noValueAttributes = undefined;
 		stack.push(node);
+		parent = node;
 	}
 
 	function onclosetag() {
 		let node = stack.pop();
 		if (node) {
+			parent = stack.length > 0 ? stack[stack.length - 1] : undefined;
 			append(node);
 		}
 	}
 
 	function ontext(text) {
 		// htmlparser2 can split one text run across several callbacks.
-		let siblings = stack.at(-1)?.content;
-		let last = siblings?.at(-1);
-		if (typeof last === "string" && !last.startsWith("<!--")) {
-			siblings[siblings.length - 1] = last + text;
-			return;
+		let siblings = parent?.content;
+		if (siblings !== undefined) {
+			let last = siblings[siblings.length - 1];
+			if (typeof last === "string" && !last.startsWith("<!--")) {
+				siblings[siblings.length - 1] = last + text;
+				return;
+			}
 		}
 
 		append(text);
 	}
 
-	htmlParser = new Parser(
-		{ onprocessinginstruction, oncomment, onattribute, onopentag, onclosetag, ontext },
-		{ ...DEFAULT_OPTIONS, ...options },
-	);
+	let handlers = { onprocessinginstruction, oncomment, onopentag, onclosetag, ontext };
+	if (recognizeNoValue) {
+		handlers.onattribute = onattribute;
+	}
+
+	htmlParser = new Parser(handlers, { ...DEFAULT_OPTIONS, ...options });
 	htmlParser.write(html);
 	htmlParser.end();
 

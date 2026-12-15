@@ -3,10 +3,11 @@ export function walk(tree, cb) {
 }
 
 export function match(tree, expression, cb) {
-	let expressions = Array.isArray(expression) ? expression : [expression];
+	let predicates = (Array.isArray(expression) ? expression : [expression]).map(compile);
+	let count = predicates.length;
 	return traverse(tree, (node) => {
-		for (let exp of expressions) {
-			if (compare(exp, node)) return cb(node);
+		for (let i = 0; i < count; i++) {
+			if (predicates[i](node)) return cb(node);
 		}
 		return node;
 	});
@@ -24,32 +25,55 @@ function traverse(tree, cb) {
 	return tree;
 }
 
-function compare(expected, actual) {
+// Compiles an expression once into a predicate with the same semantics as a recursive per-node comparison.
+function compile(expected) {
 	if (expected instanceof RegExp) {
-		if (typeof actual === "object") return false;
-		if (typeof actual === "string") return expected.test(actual);
+		return (actual) => typeof actual === "string" && expected.test(actual);
 	}
 
-	if (typeof expected !== typeof actual) return false;
 	if (typeof expected !== "object" || expected === null) {
-		return expected === actual;
+		return (actual) => actual === expected;
 	}
 
 	if (Array.isArray(expected)) {
-		return expected.every((exp) => Array.prototype.some.call(actual, (act) => compare(exp, act)));
+		let predicates = expected.map(compile);
+		return (actual) => typeof actual === "object" && predicates.every((predicate) => Array.prototype.some.call(actual, (act) => predicate(act)));
 	}
 
-	return Object.keys(expected).every((key) => {
-		let ao = actual[key];
-		let eo = expected[key];
+	let keys = Object.keys(expected);
+	if (keys.length === 0) {
+		return (actual) => typeof actual === "object";
+	}
+	// Fast path for the common `{ tag: "name" }` expression.
+	if (keys.length === 1 && keys[0] === "tag" && typeof expected.tag === "string") {
+		let tag = expected.tag;
+		return (actual) => typeof actual === "object" && actual.tag === tag;
+	}
 
-		if (typeof eo === "object" && eo !== null && ao !== null) {
-			return compare(eo, ao);
+	let checks = keys.map((key) => {
+		let eo = expected[key];
+		if (typeof eo === "object" && eo !== null) {
+			let predicate = compile(eo);
+			return (actual) => {
+				let ao = actual[key];
+				return ao !== null && predicate(ao);
+			};
 		}
 		if (typeof eo === "boolean") {
-			return eo !== (ao == null);
+			return (actual) => eo !== (actual[key] == null);
 		}
-
-		return ao === eo;
+		return (actual) => actual[key] === eo;
 	});
+
+	if (checks.length === 1) {
+		let [check] = checks;
+		return (actual) => typeof actual === "object" && check(actual);
+	}
+	return (actual) => {
+		if (typeof actual !== "object") return false;
+		for (let check of checks) {
+			if (!check(actual)) return false;
+		}
+		return true;
+	};
 }
