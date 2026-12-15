@@ -1,6 +1,6 @@
 {
 	"name": "@11ty/posthtml",
-	"version": "1.0.1",
+	"version": "1.1.0",
 	"description": "A modern, posthtml-compatible HTML processor with a built-in htmlparser2 parser and renderer.",
 	"type": "module",
 	"exports": {
