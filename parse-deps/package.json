@@ -4,6 +4,9 @@
 	"description": "Finds all local JavaScript and TypeScript dependencies (ES module imports and CommonJS require()) from a filename.",
 	"main": "main.js",
 	"type": "module",
+	"files": [
+		"main.js"
+	],
 	"engines": {
 		"node": ">=18"
 	},
@@ -31,10 +34,7 @@
 	},
 	"bugs": "https://github.com/11ty/eleventy-utils/issues",
 	"homepage": "https://www.11ty.dev/",
-	"author": {
-		"name": "Zach Leatherman",
-		"url": "https://zachleat.com/"
-	},
+	"author": "Zach Leatherman (https://zachleat.com/)",
 	"license": "MIT",
 	"dependencies": {
 		"@11ty/eleventy-utils": "^3.0.0",
