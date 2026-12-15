@@ -1,5 +1,8 @@
 # @11ty/posthtml-match-selector
 
+> [!NOTE]
+> This moved into [`@11ty/posthtml`](https://github.com/11ty/eleventy-utils/tree/main/posthtml) core as `tree.matchSelector(selector, callback)` (v1.1.0 or newer), so you only need this package with upstream `posthtml`.
+
 A zero-dependency drop-in for the default export of `posthtml-match-helper`, turning CSS selectors into posthtml `tree.match` matchers.
 
 ```js
