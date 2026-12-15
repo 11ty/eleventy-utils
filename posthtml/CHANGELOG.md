@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1
+
+- Faster `parse()`, `render()` and `match()`: about 25% less time for a full `process()` and render on a 1,799-page site.
+- Fixes attributes named like `Object.prototype` members (e.g. `constructor`) losing their values with `recognizeNoValueAttribute: true`.
+
 ## v1.0.0
 
 First release, a posthtml-compatible rewrite of `posthtml@0.16.7` with a built-in parser (htmlparser2 12, replacing `posthtml-parser@0.11` and htmlparser2 7) and renderer (replacing `posthtml-render@3`). Installs a single `entities@8` (11ty/buildawesome#4154).
