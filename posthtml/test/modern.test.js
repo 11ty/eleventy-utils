@@ -17,6 +17,13 @@ describe("Parser", () => {
 		assert.deepEqual(parse("<a href>"), [{ tag: "a", attrs: { href: "" } }]);
 	});
 
+	it("recognizeNoValueAttribute keeps values of attributes named like Object.prototype members", () => {
+		assert.deepEqual(parse('<a constructor="x" toString="y" hidden>', { recognizeNoValueAttribute: true }), [
+			{ tag: "a", attrs: { constructor: "x", toString: "y", hidden: true } },
+		]);
+		assert.deepEqual(parse("<a constructor>", { recognizeNoValueAttribute: true }), [{ tag: "a", attrs: { constructor: true } }]);
+	});
+
 	it("keeps entities encoded", () => {
 		assert.deepEqual(parse('<p title="&quot;a&amp;b&quot;">&lt;&amp;</p>'), [
 			{ tag: "p", attrs: { title: '"a&amp;b"' }, content: ["&lt;&amp;"] },

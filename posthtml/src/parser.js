@@ -21,7 +21,7 @@ export function parse(html, options = {}) {
 	let parent;
 	let recognizeNoValue = Boolean(options.recognizeNoValueAttribute);
 	let lowerCaseTags = options.lowerCaseTags;
-	// Created only when a tag has a no-value attribute.
+	// Created only when a tag has a no-value attribute, without a prototype so names like `constructor` are safe.
 	let noValueAttributes;
 	let directives = DEFAULT_DIRECTIVES.concat(options.directives ?? []);
 	let htmlParser;
@@ -69,7 +69,7 @@ export function parse(html, options = {}) {
 	function onattribute(name, value, quote) {
 		// `quote` is `undefined` only when the attribute has no value.
 		if (quote === undefined) {
-			(noValueAttributes ??= {})[name] = true;
+			(noValueAttributes ??= Object.create(null))[name] = true;
 		}
 	}
 
