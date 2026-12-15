@@ -8,6 +8,7 @@
 		"lodash-custom",
 		"posthtml-match-selector",
 		"posthtml",
+		"posthtml-core",
 		"posthtml-urls"
 	],
 	"scripts": {
