@@ -1,6 +1,6 @@
 {
 	"name": "@11ty/posthtml-core",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "A zero-dependency, posthtml-compatible HTML processor that requires you to bring your own parser.",
 	"type": "module",
 	"exports": {
