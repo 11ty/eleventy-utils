@@ -39,7 +39,7 @@
 	"dependencies": {
 		"@11ty/eleventy-utils": "^3.0.0",
 		"@sveltejs/acorn-typescript": "^1.0.13",
-		"acorn": "^8.19.0",
+		"acorn": "^8.19.2",
 		"dependency-graph": "^1.0.0",
 		"normalize-path": "^3.0.0"
 	}

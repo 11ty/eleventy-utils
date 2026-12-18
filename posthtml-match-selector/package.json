@@ -38,6 +38,6 @@
 	"homepage": "https://www.11ty.dev/",
 	"devDependencies": {
 		"@11ty/posthtml": "*",
-		"posthtml-match-helper": "^2.0.3"
+		"posthtml-match-helper": "^3.0.0"
 	}
 }
