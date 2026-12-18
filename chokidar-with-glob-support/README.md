@@ -17,4 +17,4 @@ chokidar.watch(["src/**/*.css", "!src/vendor/**"], {
 - `nocase: true` matches globs, paths, and `ignored` case-insensitively (default `false`, same as `picomatch`).
 - Directories that cannot contain matches are not traversed.
 
-Requires Node 22.22 or newer.
+Requires Node 20.19 or newer.
