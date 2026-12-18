@@ -98,7 +98,7 @@ module.exports = class WatchTargets {
     this.#cwd = path.resolve(cwd || ".");
     this.#disableGlobbing = Boolean(disableGlobbing);
     this.#nocase = Boolean(nocase);
-    this.#picomatchOptions = { dot: true, nocase: this.#nocase };
+    this.#picomatchOptions = { dot: true, nocase: this.#nocase, posix: true };
     this.addIgnored(ignored);
   }
 

@@ -185,3 +185,13 @@ test("nocase directory traversal", (t) => {
     assert.equal(targets.isIgnored("public/assets/img", dir), !nocase);
   }
 });
+
+test("Negated character classes (matches tinyglobby)", (t) => {
+  let targets = new WatchTargets({ ignored: "src/[!_]*.txt" });
+  targets.add("src/[!_]*.md");
+
+  assert.equal(targets.isWatched("src/a.md"), true);
+  assert.equal(targets.isWatched("src/_a.md"), false);
+  assert.equal(targets.isUserIgnored("src/a.txt"), true);
+  assert.equal(targets.isUserIgnored("src/_a.txt"), false);
+});
