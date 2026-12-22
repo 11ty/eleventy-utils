@@ -1,5 +1,12 @@
 const IDENT = /^(?:[\w-]|[^\x00-\x7F]|\\[^\n0-9a-fA-F])+/;
 const TAG = /^[a-zA-Z][\w-]*/;
+
+// Characters that posthtml-match-helper v2 matches literally, minus selector syntax in tags (`*+>~()`).
+const UNESCAPED_TAG = /^[^\s,.#[\\*+>~()]+/;
+const UNESCAPED_ID = /^(?:[^\s,.[\\]|\\[^\n0-9a-fA-F])+/;
+// v2 reads `$()*+?^|` in a class as RegExp syntax, so they still need an escape.
+const UNESCAPED_CLASS = /^(?:[^\s,.#[\]\\$()*+?^|]|\\[^\n0-9a-fA-F])+/;
+
 const ATTR_NAME = /^[^\s"'~|^$*!=\]\[]+/;
 // Unquoted values are lenient (like posthtml-match-helper) so `[data-x=a.b]` works.
 const UNQUOTED_VALUE = /^(?:[^\s"'\]\\]|\\.)+/;
@@ -54,9 +61,15 @@ function classMatcher(classes) {
 }
 
 class Parser {
-  constructor(selector) {
+  constructor(selector, { throwOnInvalid = true, emptyMatchesAll = false, allowUnescapedNames = false } = {}) {
     this.selector = selector;
     this.rest = selector;
+    this.throwOnInvalid = throwOnInvalid;
+    this.tagPattern = allowUnescapedNames ? UNESCAPED_TAG : TAG;
+    this.idPattern = allowUnescapedNames ? UNESCAPED_ID : IDENT;
+    this.classPattern = allowUnescapedNames ? UNESCAPED_CLASS : IDENT;
+    // A whitespace-only selector matches nothing in posthtml-match-helper v2, unlike an empty one.
+    this.emptyMatchesAll = emptyMatchesAll && (selector === "" || selector.trim() !== "");
   }
 
   fail(reason) {
@@ -76,8 +89,8 @@ class Parser {
     }
   }
 
-  ident(label) {
-    let ident = this.consume(IDENT);
+  ident(pattern, label) {
+    let ident = this.consume(pattern);
     if(!ident) {
       this.fail(`expected ${label}`);
     }
@@ -146,7 +159,7 @@ class Parser {
     let attrs = {};
     let classes = [];
 
-    let tag = this.consume(TAG);
+    let tag = this.consume(this.tagPattern);
     if(tag) {
       matcher.tag = tag;
     }
@@ -155,10 +168,10 @@ class Parser {
       let char = this.rest[0];
       if(char === "#") {
         this.rest = this.rest.slice(1);
-        this.setAttr(attrs, "id", this.ident("id"));
+        this.setAttr(attrs, "id", this.ident(this.idPattern, "id"));
       } else if(char === ".") {
         this.rest = this.rest.slice(1);
-        classes.push(this.ident("class name"));
+        classes.push(this.ident(this.classPattern, "class name"));
       } else if(char === "[") {
         this.attribute(attrs);
       } else if(/\s/.test(char) && /^\s*(?:,|$)/.test(this.rest)) {
@@ -180,16 +193,62 @@ class Parser {
     return matcher;
   }
 
+  // Moves `rest` to the next comma outside of quotes, brackets and parentheses (or the end).
+  skipCompound() {
+    let depth = 0;
+    let quote;
+    let end = 0;
+    for(; end < this.rest.length; end++) {
+      let char = this.rest[end];
+      if(char === "\\") {
+        end++;
+      } else if(quote) {
+        if(char === quote) {
+          quote = undefined;
+        }
+      } else if(char === `"` || char === `'`) {
+        quote = char;
+      } else if(char === "[" || char === "(") {
+        depth++;
+      } else if(char === "]" || char === ")") {
+        depth--;
+      } else if(char === "," && depth <= 0) {
+        break;
+      }
+    }
+    this.rest = this.rest.slice(end);
+  }
+
+  // Returns no matchers for an invalid compound selector when `throwOnInvalid` is `false`.
+  compounds() {
+    if(this.emptyMatchesAll && /^\s*(?:,|$)/.test(this.rest)) {
+      this.skipWhitespace();
+      return [{}];
+    }
+
+    let start = this.rest;
+    try {
+      return [this.compound()];
+    } catch(e) {
+      if(this.throwOnInvalid) {
+        throw e;
+      }
+      this.rest = start;
+      this.skipCompound();
+      return [];
+    }
+  }
+
   parse() {
-    let matchers = [this.compound()];
+    let matchers = this.compounds();
     while(this.rest[0] === ",") {
       this.rest = this.rest.slice(1);
-      matchers.push(this.compound());
+      matchers.push(...this.compounds());
     }
     return matchers;
   }
 }
 
-module.exports = function parseSelector(selector) {
-  return new Parser(selector).parse();
+module.exports = function parseSelector(selector, options) {
+  return new Parser(selector, options).parse();
 };

@@ -143,9 +143,81 @@ test("Class matching does not depend on order", async () => {
   assert.equal(await matchesHtml(matcher, `<p class="a"></p>`), 0);
 });
 
+const INVALID = ["*", "div *", "", " ", "div p", "ul > li", "a:hover", "a::before", "[x=a i]", "[x=\"a]", "#a#b", ".a[class=b]", "[x][x=y]"];
+
 test("Unsupported syntax throws", () => {
-  for(let selector of ["*", "div *", "", " ", "a,", ",a", "div p", "ul > li", "a:hover", "a::before", "[x=a i]", "[x=\"a]", "#a#b", ".a[class=b]", "[x][x=y]"]) {
+  for(let selector of [...INVALID, "a,", ",a"]) {
     assert.throws(() => matchSelector(selector), { message: /^Unsupported selector/ }, JSON.stringify(selector));
+    assert.throws(() => matchSelector(selector, { throwOnInvalid: true }), { message: /^Unsupported selector/ }, JSON.stringify(selector));
+  }
+});
+
+test("throwOnInvalid: false matches nothing for invalid selectors", async () => {
+  for(let selector of INVALID) {
+    let matcher = matchSelector(selector, { throwOnInvalid: false });
+    assert.deepEqual(matcher, [], JSON.stringify(selector));
+    assert.deepEqual(await matches(matcher), [], JSON.stringify(selector));
+  }
+});
+
+test("throwOnInvalid: false keeps valid selectors in a list", () => {
+  let options = { throwOnInvalid: false };
+  for(let selector of ["h1,div p", "div p, h1", "h1,", ",h1", "*,h1,*", "a:is(h2, h3), h1", "a:is(:not(b), h2, c), h1", "p > [x='],h2'], h1", "a\\,h2 b, h1"]) {
+    assert.deepEqual(matchSelector(selector, options), { tag: "h1" }, selector);
+  }
+  assert.deepEqual(matchSelector("h1,div p,h2", options), [{ tag: "h1" }, { tag: "h2" }]);
+  assert.deepEqual(matchSelector(["h1", "div p", { tag: "p" }], options), [{ tag: "h1" }, { tag: "p" }]);
+});
+
+test("emptyMatchesAll: true matches every element for empty selectors", async () => {
+  let all = await matches({});
+  assert.ok(all.length > 0);
+
+  for(let throwOnInvalid of [true, false]) {
+    let options = { emptyMatchesAll: true, throwOnInvalid };
+    assert.deepEqual(matchSelector("", options), {});
+    assert.deepEqual(matchSelector("a,", options), [{ tag: "a" }, {}]);
+    assert.deepEqual(matchSelector("a , ", options), [{ tag: "a" }, {}]);
+    assert.deepEqual(matchSelector(",a", options), [{}, { tag: "a" }]);
+    assert.deepEqual(matchSelector("a,,p", options), [{ tag: "a" }, {}, { tag: "p" }]);
+    assert.deepEqual(matchSelector(["", "a"], options), [{}, { tag: "a" }]);
+    assert.deepEqual(matchSelector("a,p", options), [{ tag: "a" }, { tag: "p" }]);
+    for(let selector of ["", "a,", ",a"]) {
+      assert.deepEqual(await matches(matchSelector(selector, options)), all, selector);
+    }
+  }
+
+  assert.throws(() => matchSelector(" ", { emptyMatchesAll: true }), { message: /^Unsupported selector/ });
+  assert.throws(() => matchSelector("div p", { emptyMatchesAll: true }), { message: /^Unsupported selector/ });
+  assert.deepEqual(matchSelector(" ", { emptyMatchesAll: true, throwOnInvalid: false }), []);
+});
+
+test("allowUnescapedNames: true supports unescaped names", async () => {
+  let options = { allowUnescapedNames: true };
+  assert.deepEqual(matchSelector("svg:path", options), { tag: "svg:path" });
+  assert.deepEqual(matchSelector("h1, svg:path#a[x]", options), [{ tag: "h1" }, { tag: "svg:path", attrs: { id: "a", x: true } }]);
+  assert.deepEqual(matchSelector("a:hover", options), { tag: "a:hover" });
+  assert.equal(await matchesHtml(matchSelector("svg:path", options), "<svg:path></svg:path><path></path><svg></svg>"), 1);
+
+  assert.deepEqual(matchSelector("#fn:1", options), { attrs: { id: "fn:1" } });
+  assert.deepEqual(matchSelector("#a_(b)", options), { attrs: { id: "a_(b)" } });
+  assert.deepEqual(matchSelector("#a#b", options), { attrs: { id: "a#b" } });
+  assert.deepEqual(matchSelector("!doctype,x-é", options), [{ tag: "!doctype" }, { tag: "x-é" }]);
+  assert.deepEqual(matchSelector("p#a%.b[x]", options).attrs.id, "a%");
+  for(let name of ["w-50%", "!mt-2", "@md:flex", "a&b", "a;b", "{a}", "~a", "1/2"]) {
+    let matcher = matchSelector(`.${name}`, options);
+    assert.equal(matcher.attrs.class.test(`x ${name}`), true, name);
+    assert.equal(matcher.attrs.class.test("x"), false, name);
+  }
+  for(let selector of [".md:w-1/2", ".md\\:w-1\\/2", "p.a.md:w-1/2"]) {
+    assert.equal(await matchesHtml(matchSelector(selector, options), `<p class="a md:w-1/2"></p><p class="a md"></p>`), 1, selector);
+  }
+
+  for(let selector of ["*", "ul>li", "h1+p", "a:not(b)", ".a:not(.b)", ".a+b", "div p", "#a p"]) {
+    assert.throws(() => matchSelector(selector, options), { message: /^Unsupported selector/ }, selector);
+  }
+  for(let selector of ["svg:path", ".md:flex", ".w-1/2", "#fn:1"]) {
+    assert.throws(() => matchSelector(selector), { message: /^Unsupported selector/ }, selector);
   }
 });
 

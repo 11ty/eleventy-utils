@@ -16,5 +16,8 @@ tree.match(matchSelector("style,link[rel=\"stylesheet\"]"), node => node);
 - Operators and classes match with string comparisons, not RegExps built from selector values, so `[data-x=a.b]` does not match `aXb` and class order does not matter.
 - These matchers subclass `RegExp` with a custom `test()` because posthtml only accepts strings, booleans and `instanceof RegExp`.
 - `*`, combinators, pseudo-classes and other unsupported syntax throw an `Error`.
+- Use `matchSelector(selector, { throwOnInvalid: false })` to match nothing instead of throwing; valid selectors in a comma-separated list still match.
+- Use `matchSelector(selector, { emptyMatchesAll: true })` for empty selectors (`""`, `a,` and `,a`) to match every element, same as `posthtml-match-helper` v2.
+- Use `matchSelector(selector, { allowUnescapedNames: true })` to allow the unescaped characters that `posthtml-match-helper` v2 accepts in tag, class and id names (`svg:path`, `.md:w-1/2`, `.w-50%`, `#fn:1`); `a:hover` is then a tag name and does not throw.
 
 Requires Node 18 or newer.
