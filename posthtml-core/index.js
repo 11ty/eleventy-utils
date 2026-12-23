@@ -25,6 +25,16 @@ function attachApi(tree, api) {
 	}
 }
 
+function runPlugin(plugin, tree) {
+	// Same check as posthtml: two declared parameters means `(tree, callback)`, and the return value is ignored.
+	if (plugin.length === 2) {
+		return new Promise((resolve, reject) => {
+			plugin(tree, (error, result) => (error ? reject(error) : resolve(result)));
+		});
+	}
+	return plugin(tree);
+}
+
 class PostHTML {
 	constructor({ parser, adapter, plugins = [] } = {}) {
 		if (adapter !== undefined) {
@@ -62,7 +72,7 @@ class PostHTML {
 
 		for (let plugin of this.plugins) {
 			attachApi(tree, api);
-			let result = await plugin(tree);
+			let result = await runPlugin(plugin, tree);
 			if (result) {
 				tree = options.skipParse ? result : [].concat(result);
 			}

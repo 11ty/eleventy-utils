@@ -44,7 +44,9 @@ export interface Tree<TMessage = unknown> extends Array<Node> {
 	source: unknown;
 }
 
-export type Plugin<TMessage = unknown> = (tree: Tree<TMessage>) => unknown;
+export type PluginCallback = (error?: unknown, result?: unknown) => void;
+
+export type Plugin<TMessage = unknown> = (tree: Tree<TMessage>, callback: PluginCallback) => unknown;
 
 export interface Result<TMessage = unknown> {
 	readonly html: string;

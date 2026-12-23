@@ -129,6 +129,33 @@ describe("Processor", () => {
 		assert.deepEqual(messages, ["hi"]);
 	});
 
+	it("supports (tree, callback) plugins", async () => {
+		let { html } = await posthtml([
+			(tree, done) => {
+				setImmediate(done, null, { tag: "main", content: [...tree] });
+				return "ignored";
+			},
+			(tree, done) => {
+				tree.match({ tag: "p" }, (node) => ({ ...node, tag: "b" }));
+				done();
+			},
+			(tree) => void tree.push("end"),
+		]).process("<p>a</p>");
+		assert.equal(html, "<main><b>a</b></main>end");
+	});
+
+	it("rejects on (tree, callback) plugin errors", async () => {
+		await assert.rejects(posthtml([(tree, done) => done(new Error("FooBar"))]).process(""), /FooBar/);
+		await assert.rejects(
+			posthtml([
+				(tree, done) => {
+					throw new Error("FooBar");
+				},
+			]).process(""),
+			/FooBar/,
+		);
+	});
+
 	it("render options apply when a plugin returns a new root", async () => {
 		let { html } = await posthtml([(tree) => ({ tag: "main", content: tree })]).process("<br>", { closingSingleTag: "slash" });
 		assert.equal(html, "<main><br /></main>");

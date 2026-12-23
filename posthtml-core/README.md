@@ -43,6 +43,6 @@ posthtml({ parser: parse5, adapter: "parse5" });
 
 ## Compatibility
 
-Everything else works the same as [`@11ty/posthtml`](../posthtml/).
+Everything else works the same as [`@11ty/posthtml`](../posthtml/), plus support for posthtml’s `(tree, callback)` plugins.
 
 Requires Node 18 or newer (`require()` needs Node 20.19+ or 22.12+). On Node 18, use `htmlparser2@10` or `parse5@8.0.0`, as newer versions require Node 20.19+ (directly or through `entities`).

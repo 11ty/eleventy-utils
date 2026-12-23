@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+- Adds support for `(tree, callback)` plugins, using the same `plugin.length === 2` check as posthtml.
+
 ## v1.1.0
 
 - Lowers the minimum Node version from 22.15 to 18.
