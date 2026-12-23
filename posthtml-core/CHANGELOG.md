@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.0
+
+- Lowers the minimum Node version from 22.15 to 18.
+- Widens the peer dependency ranges to `htmlparser2` 10, 11 and 12, and `parse5` 8.0.0+.
+
 ## v1.0.0
 
 First release, forked from `@11ty/posthtml@1.1.0`.

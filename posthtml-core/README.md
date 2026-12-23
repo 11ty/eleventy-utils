@@ -16,7 +16,7 @@ Install `htmlparser2` or `parse5` yourself and pass its name as `parser`, or pas
 
 ### `"htmlparser2"`
 
-Same output and parser options as `@11ty/posthtml`.
+Same output and parser options as `@11ty/posthtml` with `htmlparser2@12`. Versions 10 and 11 also work, but version 10 parses some HTML differently (e.g. `<h1><h2>` stays nested).
 
 ### `"parse5"`
 
@@ -45,4 +45,4 @@ posthtml({ parser: parse5, adapter: "parse5" });
 
 Everything else works the same as [`@11ty/posthtml`](../posthtml/).
 
-Requires Node 22.15 or newer.
+Requires Node 18 or newer (`require()` needs Node 20.19+ or 22.12+). On Node 18, use `htmlparser2@10` or `parse5@8.0.0`, as newer versions require Node 20.19+ (directly or through `entities`).
